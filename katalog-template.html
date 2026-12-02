@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RynthAI metadatakatalog</title>
+<style>
+:root{
+  --bg:#f6f5f1;--panel:#fffefb;--ink:#1d1c1a;--muted:#6b6862;--line:#e3e0d8;--soft:#efede6;
+  --accent:#3b5bab;--accent-soft:#e6ebf7;--fork:#8a4b14;--fork-soft:#f7ebdd;--ok:#2f6b3a;--ok-soft:#e3f0e4;--warn:#8a6d00;--warn-soft:#f6efd2;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#171716;--panel:#1f1f1d;--ink:#ecebe6;--muted:#a19e96;--line:#34332f;--soft:#282825;
+  --accent:#8fa8ec;--accent-soft:#25304a;--fork:#e3a66b;--fork-soft:#3a2b1c;--ok:#8fd19b;--ok-soft:#1f3324;--warn:#e0c25c;--warn-soft:#352e14;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto 1fr;grid-template-columns:290px 1fr;grid-template-areas:"top top" "nav main";height:100vh}
+header{grid-area:top;display:flex;gap:16px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;white-space:nowrap}
+header .meta{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#searchWrap{position:relative;margin-left:auto;width:min(420px,45vw)}
+#search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+#results{position:absolute;top:36px;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:60vh;overflow:auto;box-shadow:0 8px 28px rgba(0,0,0,.15);display:none}
+#results a{display:block;padding:6px 10px;border-bottom:1px solid var(--soft);color:var(--ink);text-decoration:none}
+#results a:hover,#results a.sel{background:var(--accent-soft)}
+#results small{color:var(--muted)}
+nav{grid-area:nav;overflow:auto;border-right:1px solid var(--line);padding:10px 0 40px;background:var(--panel)}
+nav a{display:flex;justify-content:space-between;gap:8px;padding:3px 16px;color:var(--ink);text-decoration:none;font-size:13px}
+nav a:hover{background:var(--soft)}
+nav a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav a .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+nav .sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:14px 16px 4px}
+nav details>summary{list-style:none;cursor:pointer;padding:3px 16px;font-size:13px;color:var(--muted)}
+nav details>summary::-webkit-details-marker{display:none}
+nav details>summary:before{content:"▸ ";font-size:10px}
+nav details[open]>summary:before{content:"▾ "}
+nav details a{padding-left:28px}
+main{grid-area:main;overflow:auto;padding:22px 30px 80px}
+main>*{max-width:1150px}
+h2{font-size:22px;margin:0 0 4px;word-break:break-word}
+h3{font-size:15px;margin:26px 0 8px}
+p{margin:6px 0 10px}
+.sub{color:var(--muted);margin-bottom:14px}
+code,.mono{font-family:var(--mono);font-size:12.5px}
+code{background:var(--soft);padding:1px 5px;border-radius:4px}
+a{color:var(--accent)}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.b{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.b.fork{background:var(--fork-soft);color:var(--fork)}
+.b.base{background:var(--ok-soft);color:var(--ok)}
+.b.acc{background:var(--accent-soft);color:var(--accent)}
+.b.warn{background:var(--warn-soft);color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card .k{font-size:12px;color:var(--muted)}
+.card .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.card .s{font-size:12px;color:var(--muted)}
+table.g{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px}
+table.g th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);background:var(--soft);padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.g td{padding:5px 9px;border-bottom:1px solid var(--soft);vertical-align:top}
+table.g tr:last-child td{border-bottom:0}
+table.g td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0}
+.box.tip{border-left:4px solid var(--accent)}
+.box.warn{border-left:4px solid var(--warn)}
+.box ul{margin:6px 0;padding-left:20px}
+.filter{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;margin:4px 0 8px;width:280px}
+.muted{color:var(--muted)}
+.upd{border-bottom:1px solid var(--soft);padding:8px 0}
+.upd:last-child{border-bottom:0}
+.upd .t{font-weight:600}
+.upd .d{color:var(--muted);font-size:12.5px}
+pre.prompt{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:12.5px;margin:6px 0}
+button.copy{font:inherit;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:stretch;margin:12px 0}
+.flow .node{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px}
+.flow .node .db{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.flow .node b{display:block;margin:2px 0 4px}
+.flow .node.w{border-top:3px solid #c98b3a}.flow .node.s{border-top:3px solid #3b8a5a}.flow .node.a{border-top:3px solid #5a6fc0}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.chain .st{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;font-size:13px}
+.chain .ar{color:var(--muted)}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){body{grid-template-columns:1fr;grid-template-areas:"top" "main"}nav{display:none}.cols2{grid-template-columns:1fr}}
+.bar{height:6px;background:var(--accent);border-radius:3px;opacity:.55}
+.k-core{background:#e6ebf7;color:#3b5bab}.k-plugin{background:#e3f0e4;color:#2f6b3a}.k-shared{background:#f7ebdd;color:#8a4b14}
+.k-app{background:#efe4f6;color:#6b3f8a}.k-tool{background:var(--soft);color:var(--muted)}.k-test{background:var(--soft);color:var(--muted)}
+@media (prefers-color-scheme:dark){.k-core{background:#25304a;color:#8fa8ec}.k-plugin{background:#1f3324;color:#8fd19b}.k-shared{background:#3a2b1c;color:#e3a66b}.k-app{background:#33263d;color:#c9a1e6}}
+</style>
+</head>
+<body>
+<header>
+  <h1>RynthAI metadatakatalog</h1>
+  <div class="meta" id="meta"></div>
+  <a id="lang" class="b acc" href="index.en.html">English</a>
+  <div id="searchWrap"><input id="search" autocomplete="off"><div id="results"></div></div>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+const LANG = /*__LANG__*/"da";
+const DATA = /*__KATALOG_DATA__*/null;
+const DA = LANG === "da";
+
+// ---------------------------------------------------------------- tekster (korte; de lange sider står længere nede pr. sprog)
+const TX = {
+  da: {title:"RynthAI metadatakatalog", search:"Søg projekt, type, API-funktion, kommando, indstilling … (tast /)", other:"English", otherHref:"index.en.html", otherTitle:"Switch to English",
+    understand:"Forstå", overview:"Oversigt", concepts:"Begreber", claude:"Byg med Claude", changes:"Ændringer", dictionaries:"Ordbøger",
+    api:"Plugin-API", events:"Plugin-events", ifaces:"Interfaces mellem plugins", commands:"Kommandoer", settings:"Indstillinger", changelog:"Changelog og releases",
+    all:"Alle komponenter", new:"ny", generated:"genereret", files:"filer", lines:"linjer", types:"typer", none:"ingen", notFound:"Ikke fundet", toOverview:"Til oversigten",
+    filter:"Filtrér …", component:"Komponent", kind:"Art", desc:"Beskrivelse", noResults:"Ingen resultater",
+    kinds:{core:"Kerne", plugin:"Plugin", shared:"Delt kode", app:"App", tool:"Værktøj", test:"Test", spike:"Eksperiment", native:"Native (C)", build:"Build/scripts", other:"Øvrige"}},
+  en: {title:"RynthAI metadata catalog", search:"Search project, type, API function, command, setting … (press /)", other:"Dansk", otherHref:"index.html", otherTitle:"Skift til dansk",
+    understand:"Understand", overview:"Overview", concepts:"Concepts", claude:"Build with Claude", changes:"Changes", dictionaries:"Dictionaries",
+    api:"Plugin API", events:"Plugin events", ifaces:"Interfaces between plugins", commands:"Commands", settings:"Settings", changelog:"Changelog and releases",
+    all:"All components", new:"new", generated:"generated", files:"files", lines:"lines", types:"types", none:"none", notFound:"Not found", toOverview:"Back to the overview",
+    filter:"Filter …", component:"Component", kind:"Kind", desc:"Description", noResults:"No results",
+    kinds:{core:"Core", plugin:"Plugin", shared:"Shared code", app:"App", tool:"Tool", test:"Test", spike:"Spike", native:"Native (C)", build:"Build/scripts", other:"Other"}},
+};
+const T = TX[LANG];
+const KIND_ORDER = ["core","plugin","shared","app","native","tool","test","spike","build","other"];
+
+// ---------------------------------------------------------------- hjælpere
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => n == null ? "–" : Number(n).toLocaleString(DA ? "da-DK" : "en-US");
+const REPO = {}; DATA.repos.forEach(r => REPO[r.key] = r);
+const COMP = {}; DATA.components.forEach(c => COMP[c.key] = c);
+const ghFile = (repo, p, line) => `${REPO[repo].url}/blob/${REPO[repo].commit}/${p}${line?`#L${line}`:""}`;
+const ghCommit = (repo, h) => `${REPO[repo].url}/commit/${h}`;
+const cLink = key => `#/c/${encodeURIComponent(key)}`;
+const cName = key => COMP[key] ? (COMP[key].short) : key.split(":").pop();
+const cA = key => COMP[key] ? `<a href="${cLink(key)}">${esc(cName(key))}</a>` : `<span class="mono">${esc(key)}</span>`;
+const kindB = k => `<span class="b k-${k}">${esc(T.kinds[k]||k)}</span>`;
+const apiV = v => v == null ? (DA ? "≤61 (basis)" : "≤61 (base)") : "v" + v;
+const API = DATA.api;
+const FIELD = {}; API.fields.forEach(f => FIELD[f.n] = f);
+const NOTE = {}; API.notes.forEach(([v,t]) => NOTE[v] = t);
+const shortDate = s => esc(s||"");
+
+// ---------------------------------------------------------------- navigation
+function buildNav(){
+  const ch = DATA.changes;
+  const nChanges = ch.since ? (ch.newComponents.length+ch.newTypes.length+ch.newApi.length+ch.newCommands.length+ch.newSettings.length+ch.newInterfaces.length+ch.newChangelog.length) : T.new;
+  let h = `<div class="sec">${T.understand}</div>
+    <a href="#/">${T.overview}</a><a href="#/begreber">${T.concepts}</a><a href="#/claude">${T.claude}</a>
+    <a href="#/changes">${T.changes} <span class="n">${nChanges}</span></a>
+    <div class="sec">${T.dictionaries}</div>
+    <a href="#/api">${T.api} <span class="n">v${API.current}</span></a>
+    <a href="#/events">${T.events} <span class="n">${DATA.events.length}</span></a>
+    <a href="#/interfaces">${T.ifaces} <span class="n">${DATA.interfaces.length}</span></a>
+    <a href="#/commands">${T.commands} <span class="n">${DATA.commands.length}</span></a>
+    <a href="#/settings">${T.settings} <span class="n">${DATA.settings.length}</span></a>
+    <a href="#/changelog">${T.changelog} <span class="n">${DATA.changelog.length}</span></a>`;
+  for (const r of DATA.repos) {
+    const cs = DATA.components.filter(c => c.repo === r.key);
+    h += `<div class="sec">${esc(r.name)}</div><a href="#/repo/${r.key}">${T.all} <span class="n">${cs.length}</span></a>`;
+    for (const k of KIND_ORDER) {
+      const g = cs.filter(c => c.kind === k); if (!g.length) continue;
+      const open = ["core","plugin","app","shared"].includes(k) && g.length < 25;
+      h += `<details${open?" open":""}><summary>${esc(T.kinds[k])} <span class="n">${g.length}</span></summary>`;
+      for (const c of g) h += `<a href="${cLink(c.key)}"><span>${esc(c.short)}</span><span class="n">${fmt(c.loc)}</span></a>`;
+      h += `</details>`;
+    }
+  }
+  $("#nav").innerHTML = h;
+}
+function markNav(){
+  const hash = location.hash || "#/";
+  document.querySelectorAll("nav a").forEach(a => {
+    const on = a.getAttribute("href") === hash;
+    a.classList.toggle("active", on);
+    if (on) { const det = a.closest("details"); if (det) det.open = true; }
+  });
+}
+
+// ---------------------------------------------------------------- oversigt
+function pageHome(){
+  const cs = DATA.components;
+  const plugins = cs.filter(c => c.kind === "plugin");
+  const prod = cs.filter(c => !["test","spike","build"].includes(c.kind));
+  const loc = cs.reduce((s,c)=>s+c.loc,0), locProd = prod.reduce((s,c)=>s+c.loc,0);
+  const types = cs.reduce((s,c)=>s+c.types.length,0);
+  const lastRel = DATA.releases.find(r => r.repo !== "remote");
+  let h = `<h2>${T.overview}</h2><div class="sub">${DA?"Genereret":"Generated"} ${esc(DATA.generated)} ${DA?"fra":"from"} ${DATA.repos.map(r=>`<a href="${ghCommit(r.key,r.commit)}">${esc(r.name)} ${esc(r.short)}</a> <span class="muted">(${esc(r.date)})</span>`).join(" · ")}</div>
+  <div class="cards">
+    <div class="card"><div class="k">${DA?"Komponenter":"Components"}</div><div class="v">${cs.length}</div><div class="s">${prod.length} ${DA?"uden tests/eksperimenter":"excluding tests/spikes"} · ${plugins.length} plugins</div></div>
+    <div class="card"><div class="k">${DA?"Kodelinjer":"Lines of code"}</div><div class="v">${fmt(locProd)}</div><div class="s">${fmt(loc)} ${DA?"med tests og værktøjer":"including tests and tools"}</div></div>
+    <div class="card"><div class="k">Plugin-API</div><div class="v">v${API.current}</div><div class="s">${API.fields.length} ${DA?"funktioner · basis":"functions · baseline"} v${API.baseline}</div></div>
+    <div class="card"><div class="k">${DA?"Seneste release":"Latest release"}</div><div class="v" style="font-size:18px">${esc(lastRel?.version||"–")}</div><div class="s">${esc(lastRel?.date||"")} · ${fmt(types)} ${T.types}</div></div>
+  </div>
+  <h3>${DA?"De tre repos":"The three repositories"}</h3>
+  <div class="flow">
+    <div class="node a"><div class="db">RynthCore</div><b>${DA?"Værten (hook-laget)":"The host (hook layer)"}</b>${DA?"Launcher, injector, loader og engine, der kører inde i <code>acclient.exe</code>, plus plugin-SDK'et. Læser spillet, kører plugins og viser deres vinduer.":"Launcher, injector, loader and the engine that runs inside <code>acclient.exe</code>, plus the plugin SDK. Reads the game, runs plugins and hosts their windows."} ${repoStat("core")}</div>
+    <div class="node s"><div class="db">RynthSuite</div><b>${DA?"Plugins og værktøjer":"Plugins and tools"}</b>${DA?"RynthAi (botten) og de andre plugins, deres delte kode og editorer/tests. Bygget på RynthCore som ethvert andet plugin.":"RynthAi (the bot) and the other plugins, their shared code and editors/tests. Built on RynthCore like any other plugin."} ${repoStat("suite")}</div>
+    <div class="node w"><div class="db">RynthRemote</div><b>${DA?"Telefon-appen":"The phone app"}</b>${DA?"iOS-app (.NET MAUI Blazor), der viser og styrer klienterne gennem RynthCore.StatusAgent over HTTP.":"iOS app (.NET MAUI Blazor) that shows and controls the clients through RynthCore.StatusAgent over HTTP."} ${repoStat("remote")}</div>
+  </div>
+  <div class="box tip"><b>${DA?"Den vigtigste tanke:":"The key idea:"}</b> ${DA?"RynthCore er <i>hvad man kan</i> (hooks og plugin-API'et), RynthSuite er <i>hvad man gør</i> med det. Når et plugin mangler en evne, tilføjes en generel funktion i API'et i RynthCore, og selve funktionen bygges i plugin'et.":"RynthCore is <i>what can be done</i> (hooks and the plugin API), RynthSuite is <i>what is done</i> with it. When a plugin lacks a capability, a generic function is added to the API in RynthCore, and the feature itself is built in the plugin."}</div>
+  <h3>${DA?"Plugins":"Plugins"}</h3>${pluginTable()}
+  <h3>${DA?"Største komponenter":"Largest components"}</h3>${bigComps()}
+  <h3>${DA?"Fordeling":"Breakdown"}</h3>${kindTable()}`;
+  return h;
+}
+function repoStat(k){ const r = REPO[k]; const cs = DATA.components.filter(c=>c.repo===k); return `<div class="muted" style="margin-top:6px;font-size:12px">${cs.length} ${DA?"komponenter":"components"} · ${fmt(cs.reduce((s,c)=>s+c.loc,0))} ${T.lines} · ${fmt(r.commits)} commits ${DA?"siden":"since"} ${esc(r.firstDate)}</div>`; }
+function pluginTable(){
+  const ps = DATA.components.filter(c => c.kind === "plugin").sort((a,b)=>b.loc-a.loc);
+  return `<table class="g"><tr><th>Plugin</th><th>${T.desc}</th><th>minEngineApi</th><th>${DA?"Bruger":"Uses"}</th><th>${T.lines}</th></tr>${ps.map(c=>`<tr><td><a href="${cLink(c.key)}">${esc(c.short)}</a></td><td class="muted">${esc(c.desc)}</td><td class="num">${c.plugin?.minEngineApi??"–"}</td><td class="muted">${(c.plugin?.deps||[]).map(([n,o])=>esc(n)+(o?"?":"")).join(", ")}</td><td class="num">${fmt(c.loc)}</td></tr>`).join("")}</table>
+  <p class="muted">${DA?"\"Bruger\" er plugin-afhængigheder fra manifestet; <code>?</code> betyder valgfri (slås op mens spillet kører og blokerer aldrig indlæsning).":"\"Uses\" are plugin dependencies from the manifest; <code>?</code> means optional (looked up at run time, never blocks loading)."}</p>`;
+}
+function bigComps(){
+  const all = [...DATA.components].sort((a,b)=>b.loc-a.loc).slice(0,12), max = all[0]?.loc||1;
+  return `<table class="g"><tr><th>${T.component}</th><th>Repo</th><th>${T.kind}</th><th>${T.lines}</th><th style="width:30%"></th><th>${T.files}</th><th>${T.types}</th></tr>${all.map(c=>`<tr><td><a href="${cLink(c.key)}">${esc(c.short)}</a></td><td class="muted">${esc(REPO[c.repo].name)}</td><td>${kindB(c.kind)}</td><td class="num">${fmt(c.loc)}</td><td><div class="bar" style="width:${Math.max(2,c.loc/max*100)}%"></div></td><td class="num">${fmt(c.files)}</td><td class="num">${fmt(c.types.length)}</td></tr>`).join("")}</table>`;
+}
+function kindTable(){
+  const rows = [];
+  for (const r of DATA.repos) for (const k of KIND_ORDER) { const g = DATA.components.filter(c=>c.repo===r.key&&c.kind===k); if (g.length) rows.push({r,k,n:g.length,loc:g.reduce((s,c)=>s+c.loc,0),files:g.reduce((s,c)=>s+c.files,0)}); }
+  return `<table class="g"><tr><th>Repo</th><th>${T.kind}</th><th>${DA?"Komponenter":"Components"}</th><th>${T.files}</th><th>${T.lines}</th></tr>${rows.map(x=>`<tr><td class="muted">${esc(x.r.name)}</td><td><a href="#/repo/${x.r.key}/${x.k}">${esc(T.kinds[x.k])}</a></td><td class="num">${x.n}</td><td class="num">${fmt(x.files)}</td><td class="num">${fmt(x.loc)}</td></tr>`).join("")}</table>`;
+}
+
+// ---------------------------------------------------------------- repo / komponentliste
+function pageRepo(key, kind){
+  const r = REPO[key]; if (!r) return notFound();
+  let cs = DATA.components.filter(c => c.repo === key); if (kind) cs = cs.filter(c => c.kind === kind);
+  return `<h2>${esc(r.name)}${kind?` · ${esc(T.kinds[kind])}`:""}</h2><div class="sub"><a href="${r.url}">${esc(r.url)}</a> · ${esc(r.branch)} @ <a href="${ghCommit(key,r.commit)}">${esc(r.short)}</a> “${esc(r.subject)}” · ${cs.length} ${DA?"komponenter":"components"}</div>
+  <input class="filter" placeholder="${T.filter}" oninput="filterRows(this,'rt')">
+  <table class="g" id="rt"><tr><th>${T.component}</th><th>${T.kind}</th><th>${DA?"Mappe":"Folder"}</th><th>${T.files}</th><th>${T.lines}</th><th>${T.desc}</th></tr>
+  ${cs.map(c=>`<tr><td><a href="${cLink(c.key)}">${esc(c.short)}</a></td><td>${kindB(c.kind)}</td><td class="mono muted">${esc(c.dir)}</td><td class="num">${fmt(c.files)}</td><td class="num">${fmt(c.loc)}</td><td class="muted">${esc((c.desc||"").slice(0,160))}${(c.desc||"").length>160?" …":""}</td></tr>`).join("")}</table>`;
+}
+
+// ---------------------------------------------------------------- komponentside
+function pageComp(key){
+  const c = COMP[key]; if (!c) return notFound();
+  const r = REPO[c.repo];
+  const p = c.plugin;
+  let h = `<h2><span class="muted">${esc(r.name)} /</span> ${esc(c.name)}</h2>
+  <div class="badges">${kindB(c.kind)}${c.tfm?`<span class="b">${esc(c.tfm)}</span>`:""}${c.aot?`<span class="b acc">NativeAOT</span>`:""}${c.rid?`<span class="b">${esc(c.rid)}</span>`:""}${c.output?`<span class="b">${esc(c.output)}</span>`:""}
+   <span class="b">${fmt(c.files)} ${T.files}</span><span class="b">${fmt(c.loc)} ${T.lines}</span><span class="b">${fmt(c.types.length)} ${T.types}</span>
+   ${p?`<span class="b base">plugin “${esc(p.name)}”${p.minEngineApi!=null?` · minEngineApi ${p.minEngineApi}`:""}</span>`:""}
+   ${c.csproj?`<a class="b acc" href="${ghFile(c.repo,c.csproj)}">${esc(c.csproj.split("/").pop())}</a>`:`<span class="b">${DA?"ingen csproj":"no csproj"}</span>`}
+   ${c.commitCount?`<span class="b">${DA?"ændret i":"changed in"} ${c.commitCount} commits · ${DA?"senest":"last"} ${esc(c.lastDate)}</span>`:""}</div>
+  ${c.desc?`<p>${esc(c.desc)}</p>`:""}
+  ${NOTES[c.short]?`<div class="box tip">${NOTES[c.short][LANG]}</div>`:""}`;
+
+  // relationer
+  const out = [], inc = [];
+  c.refs.forEach(k => out.push(`<li>${cA(k)} <span class="muted">— ProjectReference</span></li>`));
+  c.extRefs.forEach(n => out.push(`<li class="mono">${esc(n)} <span class="muted">— ${DA?"uden for de tre repos":"outside the three repos"}</span></li>`));
+  (p?.deps||[]).forEach(([n,o]) => { const t = DATA.components.find(x=>x.plugin?.name===n); out.push(`<li>${t?cA(t.key):`<span class="mono">${esc(n)}</span>`} <span class="muted">— ${DA?"plugin-afhængighed":"plugin dependency"}${o?(DA?", valgfri":", optional"):""}${t?"":(DA?" (ikke i disse repos)":" (not in these repos)")}</span></li>`); });
+  const linkedComps = [...new Set(c.linked.map(l=>l[1]))];
+  linkedComps.forEach(k => out.push(`<li>${cA(k)} <span class="muted">— ${c.linked.filter(l=>l[1]===k).length} ${DA?"linkede kildefiler":"linked source files"}</span></li>`));
+  const ifUsed = DATA.interfaces.filter(i => i.usedBy.includes(key));
+  ifUsed.forEach(i => out.push(`<li><a href="#/if/${encodeURIComponent(i.name)}">${esc(i.name)}</a> <span class="muted">— ${DA?"interface fra":"interface from"} ${i.owner?cA(i.owner):esc(i.plugin)}</span></li>`));
+  c.refBy.forEach(k => inc.push(`<li>${cA(k)} <span class="muted">— ProjectReference</span></li>`));
+  (p?.depBy||[]).forEach(k => inc.push(`<li>${cA(k)} <span class="muted">— ${DA?"plugin-afhængighed":"plugin dependency"}</span></li>`));
+  c.linkedBy.forEach(k => inc.push(`<li>${cA(k)} <span class="muted">— ${DA?"linker kildefiler herfra":"links source files from here"}</span></li>`));
+  const ifOwned = DATA.interfaces.filter(i => i.owner === key);
+  ifOwned.forEach(i => inc.push(`<li><a href="#/if/${encodeURIComponent(i.name)}">${esc(i.name)}</a> <span class="muted">— ${DA?"tilbydes til":"offered to"} ${i.usedBy.filter(u=>COMP[u]?.kind!=="test").map(cA).join(", ")||T.none}</span></li>`));
+  h += `<h3>${DA?"Relationer":"Relations"}</h3><div class="cols2"><div class="box"><b>${DA?"Bruger":"Uses"}</b><ul>${out.join("")||`<li class="muted">${T.none}</li>`}</ul></div>
+    <div class="box"><b>${DA?"Bruges af":"Used by"}</b><ul>${inc.join("")||`<li class="muted">${T.none}</li>`}</ul></div></div>`;
+  if (c.packages.length) h += `<p class="muted">NuGet: ${c.packages.map(([i,v])=>`<code>${esc(i)} ${esc(v)}</code>`).join(" ")}</p>`;
+
+  // plugin-API
+  if (c.api.length) {
+    const rows = c.api.map(([n,calls,checks,guarded]) => ({f:FIELD[n], n, calls, checks, guarded})).filter(x=>x.f).sort((a,b)=>(b.f.v??0)-(a.f.v??0)||b.calls-a.calls);
+    const min = p?.minEngineApi;
+    const risky = min!=null ? rows.filter(x=>x.calls>x.guarded && x.f.v!=null && x.f.v>min && !x.checks) : [];
+    h += `<h3>${DA?"Plugin-API-funktioner der kaldes":"Plugin API functions called"} (${rows.filter(x=>x.calls).length})</h3>
+    <p class="muted">${DA?"Fundet ved at lede efter kald på <code>Host.X</code> / <code>_host.X</code> og slå <code>X</code> op i RynthCoreHost. \"Has-tjek\" betyder at koden også spørger <code>HasX</code>, eller at wrapperen i RynthCoreHost selv tjekker (◐).":"Found by looking for <code>Host.X</code> / <code>_host.X</code> calls and resolving <code>X</code> in RynthCoreHost. \"Has check\" means the code also asks <code>HasX</code>, or that the wrapper in RynthCoreHost checks by itself (◐)."}
+    ${min!=null?(DA?` Plugin'et erklærer minEngineApi ${min}: funktioner fra en nyere version skal være bag et Has*- eller versionstjek.`:` The plugin declares minEngineApi ${min}: functions from a newer version must be behind a Has* or version check.`):""}</p>
+    ${risky.length?`<div class="box warn">${DA?`<b>${risky.length} funktion(er) over minEngineApi kaldes uden et Has*-tjek i plugin'et og uden at wrapperen selv tjekker.</b> Det kan sagtens være i orden (fx et versionstjek eller en wrapper i delt kode), men det er værd at kigge på: `:`<b>${risky.length} function(s) above minEngineApi are called without a Has* check in the plugin and without the wrapper checking by itself.</b> This may well be fine (e.g. a version check or a wrapper in shared code), but it is worth a look: `}${risky.map(x=>`<a href="#/api/${x.n}">${esc(x.n)}</a> (${apiV(x.f.v)})`).join(", ")}</div>`:""}
+    <input class="filter" placeholder="${T.filter}" oninput="filterRows(this,'ca')">
+    <table class="g" id="ca"><tr><th>${DA?"Funktion":"Function"}</th><th>${DA?"Version":"Version"}</th><th>${DA?"Kald":"Calls"}</th><th>${DA?"Has-tjek":"Has check"}</th><th>${DA?"Signatur / note":"Signature / note"}</th></tr>
+    ${rows.map(x=>`<tr><td class="mono"><a href="#/api/${x.n}">${esc(x.n)}</a></td><td class="num">${apiV(x.f.v)}</td><td class="num">${x.calls||""}</td><td>${x.checks?"✓":x.guarded>=x.calls&&x.calls?"◐":""}</td><td class="muted mono" style="font-size:11.5px">${esc(x.f.sig||x.f.note||"")}</td></tr>`).join("")}</table>`;
+  }
+  if (c.events.length) h += `<h3>${DA?"Events plugin'et reagerer på":"Events the plugin handles"} (${c.events.length})</h3><p>${c.events.map(e=>`<a href="#/events" class="mono">${esc(e)}</a>`).join(", ")}</p>`;
+  const cmds = DATA.commands.filter(x => x.owners.includes(key));
+  if (cmds.length) h += `<h3>${DA?"Kommandoer":"Commands"}</h3><p>${cmds.map(x=>`<a href="#/cmd/${encodeURIComponent(x.root)}" class="mono">${esc(x.root)}</a> <span class="muted">(${x.subs.filter(s=>s[0]).length} ${DA?"underkommandoer":"subcommands"})</span>`).join(" · ")}</p>`;
+  const sets = DATA.settings.map((s,i)=>({s,i})).filter(x => x.s.comp === key);
+  if (sets.length) h += `<h3>${DA?"Indstillinger":"Settings"}</h3><p>${sets.map(x=>`<a href="#/set/${x.i}" class="mono">${esc(x.s.class)}</a> <span class="muted">(${x.s.props.length})</span>`).join(" · ")}</p>`;
+
+  if (c.folders.length) {
+    const max = c.folders[0][2]||1;
+    h += `<h3>${DA?"Mapper":"Folders"}</h3><table class="g"><tr><th>${DA?"Mappe":"Folder"}</th><th>${T.files}</th><th>${T.lines}</th><th style="width:35%"></th></tr>${c.folders.map(([f,n,l])=>`<tr><td class="mono">${f==="(rod)"?(DA?"(rod)":"(root)"):`<a href="${REPO[c.repo].url}/tree/${REPO[c.repo].commit}/${c.dir}/${f}">${esc(f)}</a>`}</td><td class="num">${n}</td><td class="num">${fmt(l)}</td><td><div class="bar" style="width:${Math.max(2,l/max*100)}%"></div></td></tr>`).join("")}</table>`;
+  }
+  if (c.types.length) {
+    const show = c.types.length > 600 ? c.types.slice(0,600) : c.types;
+    h += `<h3>${DA?"Typer":"Types"} (${c.types.length})</h3><input class="filter" placeholder="${T.filter}" oninput="filterRows(this,'ty')">
+    <table class="g" id="ty"><tr><th>${DA?"Navn":"Name"}</th><th>${T.kind}</th><th>${DA?"Fil":"File"}</th></tr>${show.map(([n,k,f,l,parts])=>`<tr><td class="mono"><b>${esc(n)}</b>${parts>1?` <span class="b">partial ×${parts}</span>`:""}</td><td class="muted">${esc(k)}</td><td class="mono"><a href="${ghFile(c.repo,f,l)}">${esc(f.slice(c.dir.length+1)||f)}</a></td></tr>`).join("")}</table>${show.length<c.types.length?`<p class="muted">… ${DA?"og":"and"} ${c.types.length-show.length} ${DA?"flere (brug søgningen)":"more (use the search)"}</p>`:""}`;
+  }
+  if (c.linked.length) h += `<h3>${DA?"Linkede kildefiler":"Linked source files"} (${c.linked.length})</h3><p class="muted">${DA?"Filer fra en anden mappe, som kompileres ind i denne komponent med <code>&lt;Compile Include … Link&gt;</code>. En ændring i filen rammer alle der linker den.":"Files from another folder, compiled into this component with <code>&lt;Compile Include … Link&gt;</code>. A change to the file affects everything that links it."}</p><div class="box"><ul>${c.linked.map(([f,k])=>`<li><a href="${ghFile(COMP[k]?.repo||c.repo,f)}" class="mono">${esc(f)}</a> <span class="muted">(${cA(k)})</span></li>`).join("")}</ul></div>`;
+  if (c.docs.length) h += `<h3>${DA?"Dokumentation":"Documentation"}</h3><div class="box"><ul>${c.docs.map(f=>`<li><a href="${ghFile(c.repo,f)}" class="mono">${esc(f)}</a></li>`).join("")}</ul></div>`;
+  const cl = DATA.changelog.filter(x => x.mentions.includes(key));
+  if (cl.length) h += `<h3>${DA?"Changelog-noter der nævner den":"Changelog notes that mention it"} (${cl.length})</h3><div class="box">${cl.slice(0,15).map(clRow).join("")}${cl.length>15?`<div class="muted">… ${DA?"og":"and"} ${cl.length-15} ${DA?"flere":"more"}</div>`:""}</div>`;
+  if (c.commits.length) h += `<h3>${DA?"Seneste commits der rørte den":"Latest commits that touched it"} (${c.commitCount})</h3><table class="g"><tr><th>${DA?"Dato":"Date"}</th><th>Commit</th><th>${DA?"Besked":"Message"}</th></tr>${c.commits.slice(0,15).map(([s,d,m,hh])=>`<tr><td class="mono">${esc(d)}</td><td class="mono"><a href="${ghCommit(c.repo,hh)}">${esc(s)}</a></td><td>${esc(m)}</td></tr>`).join("")}</table>`;
+  h += askClaude(c);
+  return h;
+}
+
+function askClaude(c){
+  const r = REPO[c.repo];
+  const top = c.types.slice(0, 25).map(t=>t[0]).join(", ");
+  const prompt = DA
+    ? `Jeg arbejder i ${r.name} (commit ${r.short}).\nKomponent: ${c.name} (${T.kinds[c.kind]}, mappe ${c.dir}${c.csproj?`, ${c.csproj}`:""})\n${c.plugin?`Plugin: ${c.plugin.name}, minEngineApi ${c.plugin.minEngineApi??"?"}, plugin-API nu v${API.current}\n`:""}${c.refs.length?`Refererer: ${c.refs.map(cName).join(", ")}\n`:""}Typer (udvalg): ${top}\n\nOpgave: <beskriv hvad du vil ændre eller forstå>\nTjek CONTRIBUTING.md (hvor hører ændringen hjemme), vis mig ændringen før du laver den, og fortæl hvilke tests der skal køres.`
+    : `I'm working in ${r.name} (commit ${r.short}).\nComponent: ${c.name} (${T.kinds[c.kind]}, folder ${c.dir}${c.csproj?`, ${c.csproj}`:""})\n${c.plugin?`Plugin: ${c.plugin.name}, minEngineApi ${c.plugin.minEngineApi??"?"}, plugin API now v${API.current}\n`:""}${c.refs.length?`References: ${c.refs.map(cName).join(", ")}\n`:""}Types (selection): ${top}\n\nTask: <describe what you want to change or understand>\nCheck CONTRIBUTING.md (where the change belongs), show me the change before making it, and tell me which tests to run.`;
+  return `<h3>${DA?"Spørg Claude om denne komponent":"Ask Claude about this component"}</h3><p class="muted">${DA?"Kopiér og tilpas. Jo mere præcis konteksten er, jo bedre bliver forslaget.":"Copy and adapt. The more precise the context, the better the suggestion."}</p><pre class="prompt" id="pr">${esc(prompt)}</pre><button class="copy" onclick="navigator.clipboard.writeText(document.getElementById('pr').innerText);this.textContent='${DA?"Kopieret":"Copied"}'">${DA?"Kopiér":"Copy"}</button>`;
+}
+
+// ---------------------------------------------------------------- plugin-API
+function pageApi(){
+  const byV = {}; API.fields.forEach(f => (byV[f.v ?? 0] ??= []).push(f));
+  const vs = Object.keys(byV).map(Number).sort((a,b)=>b-a);
+  const unused = API.fields.filter(f => !f.usedBy.length).length;
+  return `<h2>${T.api}</h2><div class="sub">${DA?"Funktionstabellen <code>RynthCoreApiNative</code>, som engine'n giver hvert plugin. Rækkefølgen er ABI: nye funktioner tilføjes kun i enden, og hver ny tabel-udgave hæver versionen.":"The function table <code>RynthCoreApiNative</code> that the engine hands every plugin. The order is ABI: new functions are only appended, and each new table layout raises the version."}</div>
+  <div class="cards">
+    <div class="card"><div class="k">${DA?"Nuværende version":"Current version"}</div><div class="v">v${API.current}</div><div class="s">PluginContractVersion.Current${API.sdkTargets&&API.sdkTargets!==API.current?` · <span style="color:var(--warn)">SDK targets: v${API.sdkTargets}</span>`:""}</div></div>
+    <div class="card"><div class="k">${DA?"Basis":"Baseline"}</div><div class="v">v${API.baseline}</div><div class="s">${DA?"standard-minimum for plugins (BaselineApiVersion)":"default minimum for plugins (BaselineApiVersion)"}</div></div>
+    <div class="card"><div class="k">${DA?"Funktioner":"Functions"}</div><div class="v">${API.fields.length}</div><div class="s">${unused} ${DA?"bruges ikke af nogen komponent i disse repos":"not used by any component in these repos"}</div></div>
+  </div>
+  <div class="box tip">${DA?"Nogle versioner ændrer ikke tabellen (fx v92, v95, v97, v98), men ændrer adfærd eller et delt assembly. De står i versionsnoterne nederst. Funktioner før den første versionsmarkering i kildekoden er vist som <b>≤61 (basis)</b>.":"Some versions don't change the table (e.g. v92, v95, v97, v98) but change behaviour or a shared assembly. They are listed in the version notes at the bottom. Functions before the first version marker in the source are shown as <b>≤61 (base)</b>."}</div>
+  <input class="filter" placeholder="${T.filter}" oninput="filterRows(this,'at')">
+  <table class="g" id="at"><tr><th>#</th><th>${DA?"Funktion":"Function"}</th><th>Version</th><th>${DA?"Brugt af":"Used by"}</th><th>${DA?"Signatur / note":"Signature / note"}</th></tr>
+  ${vs.map(v => byV[v].slice().reverse().map(f=>`<tr><td class="num muted">${f.i}</td><td class="mono"><a href="#/api/${f.n}"><b>${esc(f.n)}</b></a></td><td class="num">${apiV(f.v)}</td><td>${f.usedBy.filter(k=>COMP[k]?.kind!=="test").map(cA).join(", ")||'<span class="muted">–</span>'}</td><td class="muted mono" style="font-size:11.5px">${esc(f.sig||f.note||"")}</td></tr>`).join("")).join("")}</table>
+  <h3>${DA?"Versionsnoter":"Version notes"} <span class="muted">(PluginContractVersion.cs)</span></h3>
+  <div class="box">${API.notes.slice().reverse().map(([v,t])=>`<div class="upd"><div class="t">v${v}</div><div class="d">${esc(t)}</div></div>`).join("")}</div>`;
+}
+function pageApiField(n){
+  const f = FIELD[n]; if (!f) return notFound();
+  const users = DATA.components.map(c => ({c, u: c.api.find(a=>a[0]===n)})).filter(x=>x.u);
+  return `<h2 class="mono">${esc(n)}</h2><div class="badges"><span class="b acc">${apiV(f.v)}</span><span class="b">${DA?"plads":"slot"} #${f.i} ${DA?"i tabellen":"in the table"}</span><span class="b">${esc(n)}Fn</span></div>
+  ${f.sig?`<p><b>${DA?"Signatur":"Signature"}:</b> <code>${esc(f.sig)}</code></p>`:""}
+  ${f.note?`<p><b>${DA?"Note i kilden":"Note in the source"}:</b> ${esc(f.note)}</p>`:""}
+  ${f.v!=null&&NOTE[f.v]?`<div class="box"><b>v${f.v}</b> <span class="muted">${esc(NOTE[f.v])}</span></div>`:""}
+  <p><b>${DA?"Kaldes gennem":"Called through"}</b> RynthCoreHost: ${f.host.map(([h,g])=>`<code>${esc(h)}</code>${g&&!h.startsWith("Has")?` <span class="b base">${DA?"tjekker selv":"checks by itself"}</span>`:""}`).join(" ")||T.none}</p>
+  <h3>${DA?"Komponenter der bruger den":"Components that use it"}</h3>
+  ${users.length?`<table class="g"><tr><th>${T.component}</th><th>${DA?"Kald":"Calls"}</th><th>${DA?"Has-tjek":"Has check"}</th><th>minEngineApi</th></tr>${users.map(({c,u})=>`<tr><td>${cA(c.key)}</td><td class="num">${u[1]}</td><td>${u[2]?"✓":u[3]>=u[1]&&u[1]?"◐":""}</td><td class="num">${c.plugin?.minEngineApi??""}</td></tr>`).join("")}</table>`:`<p class="muted">${DA?"Ingen i disse repos.":"None in these repositories."}</p>`}
+  <p><a href="${ghFile("core","src/RynthCore.PluginSdk/RynthCoreHost.cs")}">RynthCoreHost.cs</a> · <a href="${ghFile("core","src/RynthCore.PluginSdk/RynthCoreApiNative.cs")}">RynthCoreApiNative.cs</a> · <a href="${ghFile("core","src/RynthCore.Engine/Plugins/PluginContract.cs")}">PluginContract.cs</a></p>`;
+}
+
+// ---------------------------------------------------------------- events
+function pageEvents(){
+  return `<h2>${T.events}</h2><div class="sub">${DA?"Metoderne på <code>RynthPluginBase</code>, som engine'n kalder. Et plugin reagerer ved at override dem.":"The methods on <code>RynthPluginBase</code> that the engine calls. A plugin reacts by overriding them."} <a href="${ghFile("core","src/RynthCore.PluginCore/RynthPluginBase.cs")}">RynthPluginBase.cs</a></div>
+  <input class="filter" placeholder="${T.filter}" oninput="filterRows(this,'ev')">
+  <table class="g" id="ev"><tr><th>Event</th><th>${DA?"Signatur":"Signature"}</th><th>${DA?"Overrides i":"Overridden in"}</th><th>${T.desc}</th></tr>
+  ${DATA.events.map(e=>`<tr><td class="mono"><b>${esc(e.n)}</b></td><td class="mono muted" style="font-size:11.5px">${esc(e.sig)}</td><td>${e.by.filter(k=>COMP[k]?.kind!=="test").map(cA).join(", ")||'<span class="muted">–</span>'}</td><td class="muted">${esc(e.doc)}</td></tr>`).join("")}</table>`;
+}
+
+// ---------------------------------------------------------------- interfaces
+function pageIfaces(){
+  return `<h2>${T.ifaces}</h2><div class="sub">${DA?"Funktionstabeller som et plugin tilbyder andre plugins. De hentes med <code>GetPluginInterface(plugin, navn, version)</code> (API v68) og defineres i <code>Plugins/Shared/*Api.cs</code>. Reglen er den samme som for plugin-API'et: kun tilføjelser i enden.":"Function tables a plugin offers other plugins. They are fetched with <code>GetPluginInterface(plugin, name, version)</code> (API v68) and defined in <code>Plugins/Shared/*Api.cs</code>. Same rule as the plugin API: only append at the end."}</div>
+  <table class="g"><tr><th>Interface</th><th>Version</th><th>${DA?"Tilbydes af":"Offered by"}</th><th>${DA?"Funktioner":"Functions"}</th><th>${DA?"Bruges af":"Used by"}</th></tr>
+  ${DATA.interfaces.map(i=>`<tr><td class="mono"><a href="#/if/${encodeURIComponent(i.name)}"><b>${esc(i.name)}</b></a></td><td class="num">${i.version??""}</td><td>${i.owner?cA(i.owner):`<span class="muted">${esc(i.plugin)} ${DA?"(ikke i disse repos)":"(not in these repos)"}</span>`}</td><td class="num">${i.members.length}</td><td>${i.usedBy.filter(k=>COMP[k]?.kind!=="test").map(cA).join(", ")||'<span class="muted">–</span>'}</td></tr>`).join("")}</table>
+  <p class="muted">${DA?"RynthServer.*-interfaces tilbydes af server-plugins i det separate RynthServers-repo.":"RynthServer.* interfaces are offered by server plugins in the separate RynthServers repository."}</p>`;
+}
+function pageIface(name){
+  const i = DATA.interfaces.find(x=>x.name===name); if (!i) return notFound();
+  return `<h2 class="mono">${esc(i.name)}</h2><div class="badges"><span class="b acc">v${i.version??"?"}</span><span class="b mono">${esc(i.struct)}</span>${i.owner?`<span class="b base">${DA?"tilbydes af":"offered by"} ${esc(cName(i.owner))}</span>`:""}<a class="b" href="${ghFile(i.repo,i.file)}">${esc(i.file)}</a></div>
+  ${i.desc?`<p>${esc(i.desc)}</p>`:""}
+  <h3>${DA?"Funktioner":"Functions"} (${i.members.length})</h3>
+  <table class="g"><tr><th>${DA?"Navn":"Name"}</th><th>${DA?"Type":"Type"}</th><th>${T.desc}</th></tr>${i.members.map(([n,s,d])=>`<tr><td class="mono"><b>${esc(n)}</b></td><td class="mono muted" style="font-size:11.5px">${esc(s)}</td><td class="muted">${esc(d)}</td></tr>`).join("")}</table>
+  <h3>${DA?"Bruges af":"Used by"}</h3><p>${i.usedBy.map(cA).join(", ")||T.none}</p>`;
+}
+
+// ---------------------------------------------------------------- kommandoer
+function pageCommands(){
+  const chat = DATA.commands.filter(c=>!c.http), http = DATA.commands.filter(c=>c.http);
+  const row = c => `<tr><td class="mono"><a href="#/cmd/${encodeURIComponent(c.root)}"><b>${esc(c.root)}</b></a></td><td>${c.owners.map(cA).join(", ")}</td><td class="num">${c.subs.filter(s=>s[0]).length}</td><td>${c.usedBy.filter(k=>COMP[k]?.kind!=="test").map(cA).join(", ")||'<span class="muted">–</span>'}</td></tr>`;
+  return `<h2>${T.commands}</h2><div class="sub">${DA?"Fundet i koden: en rod (<code>/ra</code>) tæller når en komponent tjekker for den (<code>StartsWith(\"/ra\")</code>, <code>case \"/ra\"</code> …). Underkommandoer er de tekster i koden der starter med roden. AC's egne kommandoer (<code>/tell</code>, <code>/me</code> …) er udeladt.":"Found in the code: a root (<code>/ra</code>) counts when a component checks for it (<code>StartsWith(\"/ra\")</code>, <code>case \"/ra\"</code> …). Subcommands are the strings in the code that start with the root. AC's own commands (<code>/tell</code>, <code>/me</code> …) are left out."}</div>
+  <h3>${DA?"Chatkommandoer i spillet":"In-game chat commands"}</h3>
+  <table class="g"><tr><th>${DA?"Rod":"Root"}</th><th>${DA?"Håndteres af":"Handled by"}</th><th>${DA?"Underkommandoer":"Subcommands"}</th><th>${DA?"Nævnt også i":"Also mentioned in"}</th></tr>${chat.map(row).join("")}</table>
+  <h3>${DA?"HTTP-endpoints i StatusAgent":"HTTP endpoints in StatusAgent"}</h3>
+  <p class="muted">${DA?"Det RynthRemote (telefonen) taler med.":"What RynthRemote (the phone) talks to."}</p>
+  <table class="g"><tr><th>Endpoint</th><th>${DA?"Håndteres af":"Handled by"}</th><th></th><th>${DA?"Nævnt også i":"Also mentioned in"}</th></tr>${http.map(row).join("")}</table>`;
+}
+function pageCommand(root){
+  const c = DATA.commands.find(x=>x.root===root); if (!c) return notFound();
+  const subs = c.subs.slice().sort((a,b)=>a[0].localeCompare(b[0]));
+  return `<h2 class="mono">${esc(c.root)}</h2><div class="badges">${c.http?`<span class="b acc">HTTP</span>`:`<span class="b base">${DA?"chat":"chat"}</span>`}${c.owners.map(k=>`<span class="b">${esc(cName(k))}</span>`).join("")}</div>
+  <input class="filter" placeholder="${T.filter}" oninput="filterRows(this,'cm')">
+  <table class="g" id="cm"><tr><th>${DA?"Kommando":"Command"}</th><th>${DA?"Forekomster":"Occurrences"}</th><th>${DA?"Eksempler fra koden":"Examples from the code"}</th><th>${DA?"Filer":"Files"}</th></tr>
+  ${subs.map(([s,n,files,ex])=>`<tr><td class="mono"><b>${esc(c.root)}${s?" "+esc(s):""}</b></td><td class="num">${n}</td><td class="mono muted" style="font-size:11.5px">${ex.map(esc).join("<br>")}</td><td class="mono" style="font-size:11.5px">${files.map(f=>{const cc=DATA.components.find(x=>f.startsWith(x.dir+"/"));return `<a href="${ghFile(cc?.repo||"suite",f)}">${esc(f.split("/").pop())}</a>`}).join(", ")}</td></tr>`).join("")}</table>`;
+}
+
+// ---------------------------------------------------------------- indstillinger
+function pageSettings(){
+  return `<h2>${T.settings}</h2><div class="sub">${DA?"Klasser der hedder <code>*Settings</code>, <code>*Config</code> eller <code>*Options</code> og har mindst tre gemte felter. Felter med <code>[JsonIgnore]</code> er udeladt (de gemmes aldrig).":"Classes named <code>*Settings</code>, <code>*Config</code> or <code>*Options</code> with at least three saved fields. Fields with <code>[JsonIgnore]</code> are left out (they are never saved)."}</div>
+  <table class="g"><tr><th>${DA?"Klasse":"Class"}</th><th>${T.component}</th><th>${DA?"Felter":"Fields"}</th><th>${DA?"Fil":"File"}</th></tr>
+  ${DATA.settings.map((s,i)=>({s,i})).sort((a,b)=>b.s.props.length-a.s.props.length).map(({s,i})=>`<tr><td class="mono"><a href="#/set/${i}"><b>${esc(s.class)}</b></a></td><td>${cA(s.comp)}</td><td class="num">${s.props.length}</td><td class="mono muted" style="font-size:11.5px">${esc(s.file)}</td></tr>`).join("")}</table>`;
+}
+function pageSetting(i){
+  const s = DATA.settings[i]; if (!s) return notFound();
+  return `<h2 class="mono">${esc(s.class)}</h2><div class="badges"><span class="b">${esc(cName(s.comp))}</span><a class="b acc" href="${ghFile(s.repo,s.file,s.line)}">${esc(s.file)}</a><span class="b">${s.props.length} ${DA?"felter":"fields"}</span></div>
+  ${NOTES[s.class]?`<div class="box tip">${NOTES[s.class][LANG]}</div>`:""}
+  <input class="filter" placeholder="${T.filter}" oninput="filterRows(this,'st')">
+  <table class="g" id="st"><tr><th>${DA?"Navn":"Name"}</th><th>Type</th><th>${DA?"Standard":"Default"}</th><th>${DA?"Kommentar i koden":"Comment in the code"}</th></tr>
+  ${s.props.map(([n,t,d,doc,l])=>`<tr><td class="mono"><a href="${ghFile(s.repo,s.file,l)}"><b>${esc(n)}</b></a></td><td class="mono muted">${esc(t)}</td><td class="mono">${esc(d)}</td><td class="muted">${esc(doc)}</td></tr>`).join("")}</table>`;
+}
+
+// ---------------------------------------------------------------- changelog + releases
+function clRow(x){ return `<div class="upd"><div class="t"><span class="muted mono">${esc(x.date)}</span> <a href="${ghFile(x.repo,x.file)}">${esc(x.title)}</a></div>${x.plugin?`<div class="d mono">${esc(x.plugin)}</div>`:""}${x.summary?`<div class="d">${esc(x.summary)}</div>`:""}</div>`; }
+function pageChangelog(){
+  return `<h2>${T.changelog}</h2><div class="sub">${DA?"Noterne i <code>Changelog/*.md</code> i RynthCore og RynthSuite, og release-commits (\"Snapshot for release …\", RynthRemote: \"Update source feed to …\"). Nyeste først.":"The notes in <code>Changelog/*.md</code> in RynthCore and RynthSuite, and release commits (\"Snapshot for release …\", RynthRemote: \"Update source feed to …\"). Newest first."}</div>
+  <div class="cols2"><div><h3>Changelog (${DATA.changelog.length})</h3><input class="filter" placeholder="${T.filter}" oninput="filterDivs(this,'clg')"><div class="box" id="clg">${DATA.changelog.map(x=>clRow(x).replace('class="upd"',`class="upd" data-k="${esc(REPO[x.repo].name)}"`)).join("")}</div></div>
+  <div><h3>Releases (${DATA.releases.length})</h3><table class="g"><tr><th>${DA?"Dato":"Date"}</th><th>Repo</th><th>Version</th><th>${DA?"Komponenter":"Components"}</th></tr>${DATA.releases.map(r=>`<tr><td class="mono">${esc(r.date)}</td><td class="muted">${esc(REPO[r.repo].name)}</td><td class="mono"><a href="${ghCommit(r.repo,r.commit)}">${esc(r.version||r.short)}</a></td><td class="num" title="${esc(r.comps.map(cName).join(", "))}">${r.comps.length}</td></tr>`).join("")}</table></div></div>`;
+}
+
+// ---------------------------------------------------------------- ændringer
+function pageChanges(){
+  const c = DATA.changes;
+  const list = (arr, f) => arr.length ? `<ul>${arr.slice(0,300).map(f).join("")}</ul>${arr.length>300?`<p class="muted">… ${arr.length-300}</p>`:""}` : `<p class="muted">${DA?"Ingen.":"None."}</p>`;
+  let h = `<h2>${DA?"Ændringer siden sidste kørsel":"Changes since the last run"}</h2>`;
+  if (!c.since) h += `<div class="box tip">${DA?"Dette er første gang kataloget er genereret, så der er intet at sammenligne med endnu. Næste gang du kører generatoren efter en ny release, vises alt nyt her.":"This is the first time the catalog has been generated, so there is nothing to compare with yet. The next time you run the generator after a new release, everything new is listed here."}</div>`;
+  else {
+    const since = Object.entries(c.sinceCommits||{}).map(([k,v])=>`${REPO[k]?.name||k} ${v}`).join(" · ");
+    h += `<div class="sub">${DA?"Sammenlignet med kørslen":"Compared with the run of"} ${esc(c.since)} (${esc(since)}) → ${DA?"nu":"now"} ${esc(DATA.generated)}</div>
+    <div class="cards">
+      <div class="card"><div class="k">${DA?"Nye komponenter":"New components"}</div><div class="v">${c.newComponents.length}</div></div>
+      <div class="card"><div class="k">${DA?"Nye typer":"New types"}</div><div class="v">${c.newTypes.length}</div></div>
+      <div class="card"><div class="k">${DA?"Nye API-funktioner":"New API functions"}</div><div class="v">${c.newApi.length}</div></div>
+      <div class="card"><div class="k">${DA?"Nye kommandoer":"New commands"}</div><div class="v">${c.newCommands.length}</div></div>
+      <div class="card"><div class="k">${DA?"Nye indstillinger":"New settings"}</div><div class="v">${c.newSettings.length}</div></div>
+      <div class="card"><div class="k">${DA?"Nye changelog-noter":"New changelog notes"}</div><div class="v">${c.newChangelog.length}</div></div>
+    </div>
+    <h3>${DA?"Nye komponenter":"New components"}</h3>${list(c.newComponents, k=>`<li>${cA(k)}</li>`)}
+    ${c.removedComponents.length?`<h3>${DA?"Fjernede komponenter":"Removed components"}</h3>${list(c.removedComponents, k=>`<li class="mono">${esc(k)}</li>`)}`:""}
+    <h3>${DA?"Nye API-funktioner":"New API functions"}</h3>${list(c.newApi, n=>`<li class="mono"><a href="#/api/${n}">${esc(n)}</a> ${FIELD[n]?`<span class="muted">${apiV(FIELD[n].v)}</span>`:""}</li>`)}
+    ${c.newEvents.length?`<h3>${DA?"Nye events":"New events"}</h3>${list(c.newEvents, n=>`<li class="mono">${esc(n)}</li>`)}`:""}
+    <h3>${DA?"Nye interfaces og interface-funktioner":"New interfaces and interface functions"}</h3>${list(c.newInterfaces, n=>`<li class="mono"><a href="#/if/${encodeURIComponent(n.split(".").slice(0,2).join("."))}">${esc(n)}</a></li>`)}
+    <h3>${DA?"Nye kommandoer":"New commands"}</h3>${list(c.newCommands, n=>`<li class="mono"><a href="#/cmd/${encodeURIComponent(n.split(" ")[0])}">${esc(n)}</a></li>`)}
+    <h3>${DA?"Nye indstillinger":"New settings"}</h3>${list(c.newSettings, s=>{const [k,n]=s.split("|");const i=DATA.settings.findIndex(x=>x.comp===k&&n.startsWith(x.class+"."));return `<li class="mono">${i>=0?`<a href="#/set/${i}">${esc(n)}</a>`:esc(n)} <span class="muted">${esc(cName(k))}</span></li>`})}
+    <h3>${DA?"Nye changelog-noter":"New changelog notes"}</h3>${c.newChangelog.length?`<div class="box">${c.newChangelog.map(k=>DATA.changelog.find(x=>x.repo+"/"+x.file===k)).filter(Boolean).map(clRow).join("")}</div>`:`<p class="muted">${DA?"Ingen.":"None."}</p>`}
+    <h3>${DA?"Nye typer":"New types"}</h3>${list(c.newTypes, s=>{const [k,n]=s.split("|");return `<li class="mono">${esc(n)} <span class="muted">${esc(cName(k))}</span></li>`})}
+    ${c.removedTypes.length?`<h3>${DA?"Fjernede typer":"Removed types"}</h3>${list(c.removedTypes, s=>{const [k,n]=s.split("|");return `<li class="mono">${esc(n)} <span class="muted">${esc(cName(k))}</span></li>`})}`:""}
+    <h3>${DA?"Ændret kodemængde":"Changed amount of code"}</h3>${c.locDeltas.length?`<table class="g"><tr><th>${T.component}</th><th>${DA?"Før":"Before"}</th><th>${DA?"Nu":"Now"}</th><th>${DA?"Forskel":"Difference"}</th></tr>${c.locDeltas.sort((a,b)=>Math.abs(b[2]-b[1])-Math.abs(a[2]-a[1])).slice(0,40).map(([k,a,b])=>`<tr><td>${cA(k)}</td><td class="num">${fmt(a)}</td><td class="num">${fmt(b)}</td><td class="num">${b>a?"+":""}${fmt(b-a)}</td></tr>`).join("")}</table>`:`<p class="muted">${DA?"Ingen.":"None."}</p>`}`;
+  }
+  h += `<h3>${DA?"Kørselshistorik":"Run history"}</h3><table class="g"><tr><th>${DA?"Genereret":"Generated"}</th><th>Commits</th><th>${DA?"Komp.":"Comp."}</th><th>${T.types}</th><th>API</th><th>${DA?"Nye typer":"New types"}</th><th>${DA?"Nye API":"New API"}</th><th>${DA?"Nye kmd.":"New cmd."}</th><th>${DA?"Nye indst.":"New sett."}</th></tr>${DATA.history.map(r=>`<tr><td>${esc(r.generated)}</td><td class="mono muted" style="font-size:11.5px">${esc(r.commits)}</td><td class="num">${r.components}</td><td class="num">${fmt(r.types)}</td><td class="num">v${r.api}</td><td class="num">${r.first?"–":r.newTypes}</td><td class="num">${r.first?"–":r.newApi}</td><td class="num">${r.first?"–":r.newCommands}</td><td class="num">${r.first?"–":r.newSettings}</td></tr>`).join("")}</table>`;
+  return h;
+}
+
+// ---------------------------------------------------------------- begreber
+function pageConcepts(){
+  const f = (n, label) => FIELD[n] ? `<a href="#/api/${n}" class="mono">${esc(label||n)}</a>` : `<code>${esc(label||n)}</code>`;
+  const c = s => { const k = DATA.components.find(x=>x.short===s)?.key; return k ? `<a href="${cLink(k)}">${esc(s)}</a>` : `<code>${esc(s)}</code>`; };
+  if (DA) return `<h2>Begreber</h2><div class="sub">Det du skal forstå for at kunne læse resten af kataloget.</div>
+  <h3>Fra launcher til plugin: kæden</h3>
+  <div class="chain"><span class="st">${c("App.Avalonia")}<br><small class="muted">launcher</small></span><span class="ar">→</span><span class="st">${c("Injector")}<br><small class="muted">LoadLibrary + CreateRemoteThread</small></span><span class="ar">→</span><span class="st">${c("Loader")}<br><small class="muted">i acclient.exe</small></span><span class="ar">→</span><span class="st">${c("Engine")}<br><small class="muted">hooks, overlay, plugin-manager</small></span><span class="ar">→</span><span class="st">plugins<br><small class="muted">RynthAi, RynthNav …</small></span></div>
+  <p>Launcheren starter <code>acclient.exe</code> og får injectoren til at lægge <b>Loader</b>-DLL'en ind i processen. Loaderen ejer <code>RynthCoreInit</code> og indlæser <b>Engine</b>, og den kan genindlæse engine'n uden at AC genstartes (hot reload). Engine'n finder spillets funktioner ved mønstersøgning i den kørende klient, tegner overlayet (D3D9 + ImGui, og et Avalonia-lag) og indlæser plugins. Plugins kan også genindlæses mens spillet kører.</p>
+  <h3>NativeAOT og x86</h3>
+  <p>AC er et 32-bit program, så alt der kører inde i det er bygget til <code>win-x86</code>. Engine og loader er <b>NativeAOT</b>: C# oversat til en almindelig native DLL uden .NET-runtime ved siden af. Plugins blev også bygget sådan; fra API v88 bygges release-plugins som <i>managed</i> og finder deres fælles afhængigheder i <code>Runtime\\PluginShared</code>, som installeres med RynthCore. Derfor kan en ændring i et delt assembly kræve et API-bump (se v98).</p>
+  <h3>Plugin-API'et: en tabel af funktioner</h3>
+  <p>Engine'n giver hvert plugin en struct, <a href="#/api">RynthCoreApiNative</a>, med en række funktionspegere (fx ${f("UseObject")}, ${f("CastSpell")}, ${f("WriteToChat")}). Plugins kalder dem gennem C#-wrapperen <code>RynthCoreHost</code> (<code>Host.UseObject(id)</code>). Rækkefølgen er ABI, så nye funktioner tilføjes <b>kun i enden</b>, og versionen tælles op (<code>PluginContractVersion.Current</code> = v${API.current}).</p>
+  <div class="box tip"><b>Has*-tjek og minEngineApi.</b> Spillere får plugin-opdateringer automatisk, men engine-opdateringer først når de klikker. Et plugin kan derfor møde en ældre engine. For hver funktion findes en <code>HasX</code>-egenskab, og kald til nyere funktioner skal stå bag sådan et tjek (eller et versionstjek). I plugin'ets csproj står <code>RynthPluginMinEngineApi</code>: den ældste API-version plugin'et virker på. Basis er v${API.baseline}. Kataloget viser på hver plugin-side hvilke funktioner der kaldes, fra hvilken version, og om der er et Has-tjek.</div>
+  <h3>Manifest og afhængigheder</h3>
+  <p>Build'et skriver et lille JSON-manifest ind i plugin-DLL'en (navn, version, minEngineApi, afhængigheder). Launcheren og engine'n læser det uden at indlæse DLL'en og holder et plugin tilbage hvis spillerens engine er for gammel. Afhængigheder (<code>RynthPluginDependency</code>) er næsten altid <i>valgfri</i>: RynthAi bruger RynthNav hvis det er der, men indlæses fint uden.</p>
+  <h3>Events</h3>
+  <p>Den anden vej går gennem <a href="#/events">events</a>: engine'n kalder plugin'ets metoder (<code>OnTick</code>, <code>OnChatWindowText</code>, <code>OnCreateObject</code>, <code>OnUpdateHealth</code> …). Et plugin arver fra <code>RynthPluginBase</code> og overrider de events det har brug for.</p>
+  <h3>Interfaces mellem plugins</h3>
+  <p>Plugins taler sammen gennem versionerede funktionstabeller: <a href="#/interfaces">interfaces</a> som <code>RynthAi.Status</code> eller <code>RynthNav.Path</code>. Et plugin henter en tabel med ${f("GetPluginInterface")} (plugin, navn, version). Definitionerne ligger i <code>Plugins/Shared/*Api.cs</code> og følger samme regel: kun tilføjelser i enden, og læs tabellen igen hvert tick (plugin'et kan være genindlæst).</p>
+  <h3>Delt kode uden en DLL</h3>
+  <p>${c("Plugins/Shared")} er ikke et projekt. Filerne kompileres direkte ind i hvert plugin der linker dem (<code>&lt;Compile Include="..\\Shared\\X.cs" Link=…&gt;</code>). Det giver ingen ekstra DLL, men en ændring i én fil rammer alle plugins der linker den. Komponentsiden for Plugins/Shared viser hvem.</p>
+  <h3>Kommandoer og indstillinger</h3>
+  <p>Hvert plugin har sin egen chat-rod: <code>/ra</code> er RynthAi, <code>/rnav</code> RynthNav, <code>/rc</code> engine'n selv osv. (<a href="#/commands">Kommandoer</a>). Indstillinger er C#-klasser der gemmes som JSON. Engine'ns egne ligger i <code>%APPDATA%\\RynthCore\\engine.json</code> (<code>EngineSettings</code>). Felter med <code>[JsonIgnore]</code> er kun til mens programmet kører (<a href="#/settings">Indstillinger</a>).</p>
+  <h3>StatusAgent og RynthRemote</h3>
+  <p>Engine og plugins kan eksportere status til filer. ${c("StatusAgent")} er et lille konsolprogram på PC'en, som læser dem og serverer dem over HTTP (<code>/status</code>, <code>/command</code>, <code>/stream</code> …). ${c("RynthRemote")} på telefonen taler kun med din egen StatusAgent.</p>
+  <h3>Releases og changelog</h3>
+  <p>Hver release er et commit, "Snapshot for release ÅÅÅÅ.M.D.N", i både RynthCore og RynthSuite. Større ændringer har en note i <code>Changelog/</code> med dato, plugin-version og hvad der blev ændret og hvorfor (<a href="#/changelog">Changelog og releases</a>). CONTRIBUTING.md siger at API-numre og plugin-versioner tildeles når en ændring merges, så et PR skal ikke selv vælge det endelige nummer.</p>`;
+  return `<h2>Concepts</h2><div class="sub">What you need to understand to read the rest of the catalog.</div>
+  <h3>From launcher to plugin: the chain</h3>
+  <div class="chain"><span class="st">${c("App.Avalonia")}<br><small class="muted">launcher</small></span><span class="ar">→</span><span class="st">${c("Injector")}<br><small class="muted">LoadLibrary + CreateRemoteThread</small></span><span class="ar">→</span><span class="st">${c("Loader")}<br><small class="muted">inside acclient.exe</small></span><span class="ar">→</span><span class="st">${c("Engine")}<br><small class="muted">hooks, overlay, plugin manager</small></span><span class="ar">→</span><span class="st">plugins<br><small class="muted">RynthAi, RynthNav …</small></span></div>
+  <p>The launcher starts <code>acclient.exe</code> and has the injector put the <b>Loader</b> DLL into the process. The loader owns <code>RynthCoreInit</code> and loads the <b>Engine</b>, and it can reload the engine without restarting AC (hot reload). The engine finds the game's functions by pattern scanning the running client, draws the overlay (D3D9 + ImGui, plus an Avalonia layer) and loads plugins. Plugins can also be reloaded while the game runs.</p>
+  <h3>NativeAOT and x86</h3>
+  <p>AC is a 32-bit program, so everything that runs inside it is built for <code>win-x86</code>. The engine and loader are <b>NativeAOT</b>: C# compiled to a plain native DLL with no .NET runtime next to it. Plugins used to be built that way too; from API v88, release plugins are built <i>managed</i> and find their common dependencies in <code>Runtime\\PluginShared</code>, which is installed with RynthCore. That is why a change to a shared assembly can need an API bump (see v98).</p>
+  <h3>The plugin API: a table of functions</h3>
+  <p>The engine hands every plugin a struct, <a href="#/api">RynthCoreApiNative</a>, holding function pointers (e.g. ${f("UseObject")}, ${f("CastSpell")}, ${f("WriteToChat")}). Plugins call them through the C# wrapper <code>RynthCoreHost</code> (<code>Host.UseObject(id)</code>). The order is ABI, so new functions are <b>only appended</b>, and the version goes up (<code>PluginContractVersion.Current</code> = v${API.current}).</p>
+  <div class="box tip"><b>Has* checks and minEngineApi.</b> Players get plugin updates automatically but engine updates only when they click, so a plugin can meet an older engine. Every function has a <code>HasX</code> property, and calls to newer functions must sit behind such a check (or a version check). The plugin's csproj sets <code>RynthPluginMinEngineApi</code>: the oldest API version the plugin works on. The baseline is v${API.baseline}. Each plugin page in the catalog shows which functions are called, from which version, and whether there is a Has check.</div>
+  <h3>Manifest and dependencies</h3>
+  <p>The build writes a small JSON manifest into the plugin DLL (name, version, minEngineApi, dependencies). The launcher and engine read it without loading the DLL and hold a plugin back if the player's engine is too old. Dependencies (<code>RynthPluginDependency</code>) are almost always <i>optional</i>: RynthAi uses RynthNav if it is there, but loads fine without it.</p>
+  <h3>Events</h3>
+  <p>The other direction goes through <a href="#/events">events</a>: the engine calls the plugin's methods (<code>OnTick</code>, <code>OnChatWindowText</code>, <code>OnCreateObject</code>, <code>OnUpdateHealth</code> …). A plugin inherits from <code>RynthPluginBase</code> and overrides the events it needs.</p>
+  <h3>Interfaces between plugins</h3>
+  <p>Plugins talk to each other through versioned function tables: <a href="#/interfaces">interfaces</a> such as <code>RynthAi.Status</code> or <code>RynthNav.Path</code>. A plugin fetches a table with ${f("GetPluginInterface")} (plugin, name, version). The definitions live in <code>Plugins/Shared/*Api.cs</code> and follow the same rule: only append at the end, and resolve the table again every tick (the plugin may have been reloaded).</p>
+  <h3>Shared code without a DLL</h3>
+  <p>${c("Plugins/Shared")} is not a project. Its files are compiled straight into each plugin that links them (<code>&lt;Compile Include="..\\Shared\\X.cs" Link=…&gt;</code>). That avoids an extra DLL, but a change to one file affects every plugin that links it. The component page for Plugins/Shared shows which.</p>
+  <h3>Commands and settings</h3>
+  <p>Each plugin has its own chat root: <code>/ra</code> is RynthAi, <code>/rnav</code> RynthNav, <code>/rc</code> the engine itself, and so on (<a href="#/commands">Commands</a>). Settings are C# classes saved as JSON. The engine's own live in <code>%APPDATA%\\RynthCore\\engine.json</code> (<code>EngineSettings</code>). Fields with <code>[JsonIgnore]</code> exist only while the program runs (<a href="#/settings">Settings</a>).</p>
+  <h3>StatusAgent and RynthRemote</h3>
+  <p>The engine and plugins can export status to files. ${c("StatusAgent")} is a small console program on the PC that reads them and serves them over HTTP (<code>/status</code>, <code>/command</code>, <code>/stream</code> …). ${c("RynthRemote")} on the phone talks only to your own StatusAgent.</p>
+  <h3>Releases and changelog</h3>
+  <p>Each release is a commit, "Snapshot for release YYYY.M.D.N", in both RynthCore and RynthSuite. Larger changes have a note in <code>Changelog/</code> with the date, plugin version and what changed and why (<a href="#/changelog">Changelog and releases</a>). CONTRIBUTING.md says API numbers and plugin versions are assigned when a change is merged, so a pull request should not pick the final number itself.</p>`;
+}
+
+// ---------------------------------------------------------------- byg med Claude
+function pageClaude(){
+  const cg = r => `<a href="${ghFile(r,"CONTRIBUTING.md")}">CONTRIBUTING.md</a>`;
+  if (DA) return `<h2>Byg med Claude</h2><div class="sub">Hvordan du får de bedste resultater, når vi arbejder på RynthAI sammen.</div>
+  <div class="box tip"><b>Den korte version:</b> fortæl hvilken komponent, API-funktion, kommando eller indstilling det handler om (kopiér fra kataloget), hvad du vil opnå i spillet, og om det er en <i>evne</i> (RynthCore) eller en <i>funktion</i> i et plugin (RynthSuite). Så kan jeg finde de rigtige filer med det samme.</div>
+  <h3>1. Giv præcis kontekst</h3>
+  <p>Hver komponentside har en "Spørg Claude"-boks med commit, mappe, plugin-version og typer udfyldt. Brug navne fra koden (<code>CombatManager</code>, <code>Host.UseObject</code>, <code>/ra hunt</code>, <code>LegacyUiSettings.EnableLooting</code>) frem for beskrivelser.</p>
+  <h3>2. Vælg det rigtige sted at ændre</h3>
+  <table class="g"><tr><th>Du vil …</th><th>Ændringen hører til</th></tr>
+  <tr><td>Ændre hvordan botten kæmper, looter, buffer eller navigerer</td><td>RynthAi (<code>Plugins/RynthCore.Plugin.RynthAi</code>), i den relevante mappe</td></tr>
+  <tr><td>Have et plugin til at gøre noget engine'n ikke kan endnu</td><td>RynthCore: en <b>generel</b> funktion i plugin-API'et (tilføjet i enden af tabellen, med <code>Has*</code>-wrapper), og selve funktionen i plugin'et. To PR'er, RynthCore først</td></tr>
+  <tr><td>Dele data mellem to plugins</td><td>Et interface i <code>Plugins/Shared/*Api.cs</code> (versioneret, kun tilføjelser), tilbudt af det ene plugin</td></tr>
+  <tr><td>Ny indstilling</td><td>Plugin'ets settings-klasse (<code>[JsonIgnore]</code> hvis den ikke skal gemmes)</td></tr>
+  <tr><td>Ny chatkommando</td><td>Plugin'ets egen kommandorod (<code>/ra …</code>, <code>/rnav …</code>)</td></tr>
+  <tr><td>Noget til telefonen</td><td>Et endpoint i StatusAgent (RynthCore) + skærmen i RynthRemote</td></tr>
+  <tr><td>Noget kun til én spilserver</td><td>Den servers plugin i RynthServers-repoet, ikke de delte plugins</td></tr></table>
+  <p class="muted">Baseret på ${cg("suite")} og ${cg("core")}.</p>
+  <h3>3. Hold det enkelt og uafhængigt</h3>
+  <p>Ét formål pr. pull request. Undgå nye afhængigheder på tværs af moduler, når det kan lade sig gøre: en ændring der kan bo i ét plugin, skal bo der. Siden for hver komponent viser hvad den allerede bruger og bruges af, så du kan se hvad en ændring rammer.</p>
+  <h3>4. Arbejd i små, verificerbare trin</h3>
+  <p>Bed mig vise ændringen <i>før</i> den laves. Der er test- og tjekprojekter til de fleste plugins (<code>Tools/*Tests</code>, <code>tools/*Tests</code>), og dem kører vi bagefter. Test i spillet, og skriv i PR'en hvad du testede og på hvilken server.</p>
+  <h3>5. Kommunikation med Drakkon</h3>
+  <p>Al kommunikation med udvikleren er på engelsk. Bidrag går via fork + pull request. API-numre og plugin-versioner sætter han ved merge, så foreslå ikke selv det endelige nummer. Brug den engelske udgave af kataloget (<a href="index.en.html">index.en.html</a>), hvis du vil henvise til en side.</p>
+  <h3>6. Hold kataloget opdateret</h3>
+  <p>Kør <code>opdater-katalog.cmd</code> efter hver ny release. Siden <a href="#/changes">Ændringer</a> viser præcis hvad der er nyt (komponenter, typer, API-funktioner, kommandoer, indstillinger og changelog-noter), og det er et godt sted at starte når du vil forstå en ny release.</p>`;
+  return `<h2>Build with Claude</h2><div class="sub">How to get the best results when we work on RynthAI together.</div>
+  <div class="box tip"><b>The short version:</b> say which component, API function, command or setting it is about (copy it from the catalog), what you want to achieve in the game, and whether it is a <i>capability</i> (RynthCore) or a <i>feature</i> of a plugin (RynthSuite). Then I can find the right files straight away.</div>
+  <h3>1. Give precise context</h3>
+  <p>Each component page has an "Ask Claude" box with the commit, folder, plugin version and types filled in. Use names from the code (<code>CombatManager</code>, <code>Host.UseObject</code>, <code>/ra hunt</code>, <code>LegacyUiSettings.EnableLooting</code>) rather than descriptions.</p>
+  <h3>2. Pick the right place for the change</h3>
+  <table class="g"><tr><th>You want to …</th><th>The change belongs in</th></tr>
+  <tr><td>Change how the bot fights, loots, buffs or navigates</td><td>RynthAi (<code>Plugins/RynthCore.Plugin.RynthAi</code>), in the relevant folder</td></tr>
+  <tr><td>Make a plugin do something the engine can't do yet</td><td>RynthCore: a <b>generic</b> function in the plugin API (appended to the table, with a <code>Has*</code> wrapper), and the feature itself in the plugin. Two pull requests, RynthCore first</td></tr>
+  <tr><td>Share data between two plugins</td><td>An interface in <code>Plugins/Shared/*Api.cs</code> (versioned, append-only), offered by one of the plugins</td></tr>
+  <tr><td>A new setting</td><td>The plugin's settings class (<code>[JsonIgnore]</code> if it must not be saved)</td></tr>
+  <tr><td>A new chat command</td><td>The plugin's own command root (<code>/ra …</code>, <code>/rnav …</code>)</td></tr>
+  <tr><td>Something for the phone</td><td>An endpoint in StatusAgent (RynthCore) + the screen in RynthRemote</td></tr>
+  <tr><td>Something for one game server only</td><td>That server's plugin in the RynthServers repository, not the shared plugins</td></tr></table>
+  <p class="muted">Based on ${cg("suite")} and ${cg("core")}.</p>
+  <h3>3. Keep it simple and independent</h3>
+  <p>One purpose per pull request. Avoid new dependencies across modules where possible: a change that can live in one plugin should live there. Each component page shows what it already uses and is used by, so you can see what a change affects.</p>
+  <h3>4. Work in small, verifiable steps</h3>
+  <p>Ask me to show the change <i>before</i> it is made. Most plugins have test and check projects (<code>Tools/*Tests</code>, <code>tools/*Tests</code>), and we run those afterwards. Test in the game, and say in the pull request what you tested and on which server.</p>
+  <h3>5. Working with Drakkon</h3>
+  <p>Contributions go through a fork + pull request. API numbers and plugin versions are assigned at merge, so don't propose the final number yourself. Link to pages in this English version of the catalog when you refer to something.</p>
+  <h3>6. Keep the catalog current</h3>
+  <p>Run <code>opdater-katalog.cmd</code> after each new release. The <a href="#/changes">Changes</a> page lists exactly what is new (components, types, API functions, commands, settings and changelog notes), and is a good place to start when you want to understand a new release.</p>`;
+}
+
+function notFound(){ return `<h2>${T.notFound}</h2><p><a href="#/">${T.toOverview}</a></p>`; }
+
+// Håndskrevne noter til de vigtigste komponenter (vises øverst på siden). Nøgle = kort navn.
+const NOTES = {
+  "Engine": {da:"Hjertet: kører inde i <code>acclient.exe</code>. Plugin-API'ets tabel bygges i <code>Plugins/PluginContract.cs</code> og versionen står i <code>Plugins/PluginContractVersion.cs</code>. En ny API-funktion kræver ændringer begge steder + <code>RynthCoreApiNative</code> og en wrapper i <code>RynthCoreHost</code> i PluginSdk.", en:"The heart: runs inside <code>acclient.exe</code>. The plugin API table is built in <code>Plugins/PluginContract.cs</code> and the version lives in <code>Plugins/PluginContractVersion.cs</code>. A new API function needs changes in both places + <code>RynthCoreApiNative</code> and a wrapper in <code>RynthCoreHost</code> in PluginSdk."},
+  "PluginSdk": {da:"Det plugins kompilerer imod: <code>RynthCoreApiNative</code> (tabellen), <code>RynthCoreHost</code> (C#-wrappere med <code>Has*</code>-tjek) og manifest-build'et i <code>build/RynthCore.PluginSdk.targets</code>.", en:"What plugins compile against: <code>RynthCoreApiNative</code> (the table), <code>RynthCoreHost</code> (C# wrappers with <code>Has*</code> checks) and the manifest build in <code>build/RynthCore.PluginSdk.targets</code>."},
+  "PluginCore": {da:"<code>RynthPluginBase</code>: basisklassen med de events et plugin kan override, og <code>MinimumApiVersion</code>.", en:"<code>RynthPluginBase</code>: the base class with the events a plugin can override, and <code>MinimumApiVersion</code>."},
+  "RynthAi": {da:"Botten, og langt det største plugin. Indstillingerne ligger i <code>LegacyUi/LegacyUiSettings.cs</code>. Kommandoroden er <code>/ra</code>, og den tilbyder flere interfaces til andre plugins (RynthAi.Status, .Script, .Combat, .Hub …).", en:"The bot, and by far the largest plugin. Its settings live in <code>LegacyUi/LegacyUiSettings.cs</code>. The command root is <code>/ra</code>, and it offers several interfaces to other plugins (RynthAi.Status, .Script, .Combat, .Hub …)."},
+  "Plugins/Shared": {da:"Ikke et projekt: kildefiler som plugins linker direkte ind. Her bor interface-definitionerne (<code>*Api.cs</code>) og fælles hjælpere. Se \"Bruges af\" for hvem en ændring rammer.", en:"Not a project: source files that plugins link in directly. The interface definitions (<code>*Api.cs</code>) and common helpers live here. See \"Used by\" for who a change affects."},
+  "StatusAgent": {da:"Serverer klienternes status over HTTP til RynthRemote. Se HTTP-endpoints under <a href='#/commands'>Kommandoer</a> og <code>docs/STATUS_AGENT.md</code>.", en:"Serves the clients' status over HTTP to RynthRemote. See the HTTP endpoints under <a href='#/commands'>Commands</a> and <code>docs/STATUS_AGENT.md</code>."},
+  "LegacyUiSettings": {da:"RynthAi's hovedindstillinger: det der gemmes i botprofilen.", en:"RynthAi's main settings: what is saved in the bot profile."},
+  "EngineSettings": {da:"<code>%APPDATA%\\RynthCore\\engine.json</code>. Felterne er statiske i koden; navnene her er uden understregningen.", en:"<code>%APPDATA%\\RynthCore\\engine.json</code>. The fields are static in the code; the names here are without the underscore."},
+};
+
+// ---------------------------------------------------------------- søgning
+const INDEX = [];
+for (const c of DATA.components) {
+  INDEX.push({k:c.short.toLowerCase()+" "+c.name.toLowerCase(), label:c.short, sub:`${T.kinds[c.kind]} · ${REPO[c.repo].name}`, href:cLink(c.key), w:c.kind==="test"?2:4});
+  for (const t of c.types) INDEX.push({k:t[0].toLowerCase(), label:t[0], sub:`${t[1]} · ${c.short}`, href:cLink(c.key), w:1});
+}
+for (const f of API.fields) INDEX.push({k:f.n.toLowerCase(), label:f.n, sub:`API ${apiV(f.v)}`, href:`#/api/${f.n}`, w:3});
+for (const e of DATA.events) INDEX.push({k:e.n.toLowerCase(), label:e.n, sub:"event", href:"#/events", w:3});
+for (const i of DATA.interfaces) { INDEX.push({k:i.name.toLowerCase(), label:i.name, sub:"interface", href:`#/if/${encodeURIComponent(i.name)}`, w:3}); for (const m of i.members) INDEX.push({k:m[0].toLowerCase(), label:`${i.name}.${m[0]}`, sub:"interface", href:`#/if/${encodeURIComponent(i.name)}`, w:1}); }
+for (const c of DATA.commands) for (const s of c.subs) { const full = c.root + (s[0]?" "+s[0]:""); INDEX.push({k:full.toLowerCase(), label:full, sub:c.http?"HTTP":(DA?"kommando":"command"), href:`#/cmd/${encodeURIComponent(c.root)}`, w:s[0]?2:3}); }
+DATA.settings.forEach((s,i) => { INDEX.push({k:s.class.toLowerCase(), label:s.class, sub:T.settings, href:`#/set/${i}`, w:3}); for (const p of s.props) INDEX.push({k:p[0].toLowerCase(), label:`${s.class}.${p[0]}`, sub:`${p[1]}${p[2]?" = "+p[2]:""}`, href:`#/set/${i}`, w:1}); });
+for (const x of DATA.changelog) INDEX.push({k:x.title.toLowerCase(), label:x.title, sub:`changelog · ${x.date}`, href:"#/changelog", w:1});
+let sel = -1;
+function search(q){
+  const r = $("#results"); q = q.trim().toLowerCase();
+  if (!q) { r.style.display="none"; return; }
+  const hits = INDEX.map(x => { const i = x.k.indexOf(q); return i<0?null:{x, s:(i===0?10:0)+x.w-(x.k.length/100)}; }).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,40);
+  r.innerHTML = hits.length ? hits.map((h,i)=>`<a href="${h.x.href}" data-i="${i}"><span class="mono">${esc(h.x.label)}</span> <small>${esc(h.x.sub)}</small></a>`).join("") : `<a class="muted">${T.noResults}</a>`;
+  r.style.display = "block"; sel = -1;
+}
+$("#search").placeholder = T.search;
+$("#search").addEventListener("input", e => search(e.target.value));
+$("#search").addEventListener("keydown", e => {
+  const items = [...document.querySelectorAll("#results a[href]")];
+  if (e.key==="ArrowDown"){ sel=Math.min(items.length-1,sel+1); } else if (e.key==="ArrowUp"){ sel=Math.max(0,sel-1); }
+  else if (e.key==="Enter"){ (items[sel]||items[0])?.click(); $("#results").style.display="none"; e.target.blur(); return; }
+  else if (e.key==="Escape"){ $("#results").style.display="none"; return; } else return;
+  items.forEach((a,i)=>a.classList.toggle("sel",i===sel)); e.preventDefault();
+});
+document.addEventListener("click", e => { if (!e.target.closest("#searchWrap")) $("#results").style.display="none"; });
+document.addEventListener("keydown", e => { if (e.key==="/" && document.activeElement.tagName!=="INPUT"){ e.preventDefault(); $("#search").focus(); } });
+window.filterRows = (inp, id) => { const q = inp.value.toLowerCase(); document.querySelectorAll(`#${id} tr`).forEach((tr,i)=>{ if(i) tr.style.display = tr.innerText.toLowerCase().includes(q) ? "" : "none"; }); };
+window.filterDivs = (inp, id) => { const q = inp.value.toLowerCase(); document.querySelectorAll(`#${id} .upd`).forEach(d => d.style.display = (d.innerText+" "+(d.dataset.k||"")).toLowerCase().includes(q) ? "" : "none"); };
+
+// ---------------------------------------------------------------- router
+function route(){
+  const raw = location.hash.replace(/^#\/?/, "");
+  const [p0, ...rest] = raw.split("/");
+  const p = rest.map(decodeURIComponent);
+  let h;
+  switch (p0) {
+    case "": h = pageHome(); break;
+    case "repo": h = pageRepo(p[0], p[1]); break;
+    case "c": h = pageComp(p.join("/")); break;
+    case "api": h = p[0] ? pageApiField(p[0]) : pageApi(); break;
+    case "events": h = pageEvents(); break;
+    case "interfaces": h = pageIfaces(); break;
+    case "if": h = pageIface(p.join("/")); break;
+    case "commands": h = pageCommands(); break;
+    case "cmd": h = pageCommand(p.join("/")); break;
+    case "settings": h = pageSettings(); break;
+    case "set": h = pageSetting(Number(p[0])); break;
+    case "changelog": h = pageChangelog(); break;
+    case "changes": h = pageChanges(); break;
+    case "begreber": h = pageConcepts(); break;
+    case "claude": h = pageClaude(); break;
+    default: h = notFound();
+  }
+  $("#main").innerHTML = h; $("#main").scrollTop = 0; markNav();
+}
+document.title = T.title; $("header h1").textContent = T.title;
+$("#lang").textContent = T.other; $("#lang").title = T.otherTitle;
+const syncLang = () => { $("#lang").href = T.otherHref + location.hash; }; window.addEventListener("hashchange", syncLang); syncLang();
+$("#meta").textContent = DATA.repos.map(r => `${r.name} @ ${r.short}`).join(" · ") + ` · ${T.generated} ${DATA.generated}`;
+buildNav(); window.addEventListener("hashchange", route); route();
+</script>
+</body>
+</html>

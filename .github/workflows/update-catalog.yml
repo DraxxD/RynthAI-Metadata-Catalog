@@ -1,0 +1,41 @@
+# Regenerates the catalog from RynthCore, RynthSuite and RynthRemote and publishes it with GitHub Pages.
+# Runs every night, on demand (Actions > Update catalog > Run workflow), and when the generator or template changes.
+name: Update catalog
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["RynthKatalog.cs", "katalog-template.html", ".github/workflows/update-catalog.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-catalog
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Generate
+        run: dotnet run RynthKatalog.cs
+      - name: Commit if anything changed
+        run: |
+          # Only the timestamp changes when no repository moved, so compare the commits the catalog was built from.
+          if git diff --quiet HEAD -- katalog-data.json; then echo "No change."; exit 0; fi
+          old=$(git show HEAD:katalog-data.json | python3 -c "import json,sys;print([r['commit'] for r in json.load(sys.stdin)['repos']])" 2>/dev/null || echo none)
+          new=$(python3 -c "import json;print([r['commit'] for r in json.load(open('katalog-data.json'))['repos']])")
+          if [ "$old" = "$new" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "Same commits as last run; nothing to publish."; git checkout -- .; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898581+github-actions[bot]@users.noreply.github.com"
+          git add index.html index.en.html katalog-data.json katalog-data.forrige.json
+          git commit -m "Catalog update: $(python3 -c "import json;print(' · '.join(r['name']+' '+r['short'] for r in json.load(open('katalog-data.json'))['repos']))")"
+          git push
